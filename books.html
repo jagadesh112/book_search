@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Book Search</title>
+  <style>
+/* Page background and font */
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: #f0f2f5;  /* soft gray background */
+  margin: 0;
+  padding: 20px;
+  color: #1c1c1c;
+}
+
+/* Page title */
+h1 {
+  text-align: center;
+  margin-bottom: 25px;
+  color: #2c3e50; /* dark blue-gray */
+}
+
+/* Search box */
+.search-box {
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+input[type="text"] {
+  width: 320px;
+  padding: 12px;
+  font-size: 16px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  background: #fff;
+  color: #2c3e50;
+}
+
+button {
+  padding: 12px 20px;
+  font-size: 16px;
+  background: #2980b9; /* nice blue */
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  margin-left: 5px;
+  transition: 0.3s;
+}
+
+button:hover {
+  background: #1f6391; /* darker blue on hover */
+}
+
+/* Book grid */
+.book-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+/* Book card */
+.book {
+  background: #ffffff; /* white card */
+  padding: 15px;
+  border-radius: 10px;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  height: 420px;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.book:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+}
+
+/* Book image */
+.book img {
+  width: 140px;
+  height: 200px;
+  object-fit: cover;
+  border-radius: 5px;
+  margin-bottom: 10px;
+  background: #e0e0e0;
+}
+
+/* Book title and author */
+.book h3 {
+  font-size: 16px;
+  margin: 10px 0 5px;
+  height: auto;
+  min-height: 40px;
+  overflow: visible;
+  color: #2c3e50;
+}
+
+.book .author {
+  font-size: 14px;
+  color: #7f8c8d; /* gray text for author */
+  margin-bottom: 5px;
+}
+
+/* Rating stars */
+.rating {
+  color: #f1c40f; /* golden stars */
+  font-size: 14px;
+  margin: 5px 0;
+}
+
+/* Description */
+.book p.desc {
+  font-size: 13px;
+  color: #34495e;
+  height: 50px;
+  overflow: hidden;
+  transition: height 0.3s ease;
+}
+
+.book p.desc.expanded {
+  height: auto;
+}
+
+/* See more link */
+.see-more {
+  color: #2980b9;
+  cursor: pointer;
+  font-size: 13px;
+  margin: 5px 0;
+  text-decoration: underline;
+}
+
+/* Buttons / actions */
+.actions {
+  margin-top: auto;
+  display: flex;
+  gap: 10px;
+  width: 100%;
+}
+
+.actions a,
+.actions button {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  cursor: pointer;
+  border: none;
+  text-decoration: none;
+  color: white;
+  transition: 0.3s;
+}
+
+.actions a {
+  background: #27ae60; /* green button */
+}
+
+.actions a:hover {
+  background: #1e8449;
+}
+
+.actions button {
+  background: #e67e22; /* orange button */
+}
+
+.actions button:hover {
+  background: #cf6d17;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  input[type="text"] {
+    width: 200px;
+  }
+  .book {
+    height: auto;
+  }
+}
+
+
+
+
+  </style>
+</head>
+<body>
+  <h1>Book Search</h1>
+
+  <div class="search-box">
+    <input type="text" id="query" placeholder="Enter book title...">
+    <button onclick="searchBooks()">Search</button>
+  </div>
+
+  <div id="results" class="book-list"></div>
+
+  <div id="loading" style="display:none; text-align:center; margin-top:20px;">
+  <img src="https://i.imgur.com/llF5iyg.gif" alt="Loading..." width="50">
+  </div>
+
+
+  <script>
+    async function searchBooks() {
+      const query = document.getElementById("query").value;
+      if (!query) {
+        alert("Please enter a book name!");
+        return;
+      }
+
+      const response = await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(query)}`);
+      const data = await response.json();
+
+      const resultsDiv = document.getElementById("results");
+      resultsDiv.innerHTML = ""; // Clear old results
+
+      if (!data.items) {
+        resultsDiv.innerHTML = "<p>No results found.</p>";
+        return;
+      }
+
+     data.items.forEach(item => {
+  const info = item.volumeInfo;
+
+  const bookDiv = document.createElement("div");
+  bookDiv.className = "book";
+
+  const description = info.description ? info.description : "No description available";
+  const rating = info.averageRating ? "⭐".repeat(Math.round(info.averageRating)) : "⭐⭐⭐⭐"; // fake stars if missing
+
+  bookDiv.innerHTML = `
+    <img src="${info.imageLinks ? info.imageLinks.thumbnail : 'https://via.placeholder.com/140x200?text=No+Cover'}" alt="No cover">
+    <h3>${info.title || "No Title"}</h3>
+    <div class="author">by ${info.authors ? info.authors.join(", ") : "Unknown"}</div>
+    <div class="rating">${rating}</div>
+    <p class="desc">${description}</p>
+    <span class="see-more">See more</span>
+    <div class="actions">
+      <a href="${info.previewLink}" target="_blank">View Book</a>
+      <button onclick="alert('Added to wishlist!')">♡ Wishlist</button>
+    </div>
+  `;
+
+  // Expand/collapse description
+  const desc = bookDiv.querySelector(".desc");
+  const toggle = bookDiv.querySelector(".see-more");
+  toggle.addEventListener("click", () => {
+    desc.classList.toggle("expanded");
+    toggle.textContent = desc.classList.contains("expanded") ? "See less" : "See more";
+  });
+
+  resultsDiv.appendChild(bookDiv);
+});
+}
+
+</script>
+</body>
+</html>
